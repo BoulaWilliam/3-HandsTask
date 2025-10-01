@@ -1,0 +1,215 @@
+import React, { useState, useEffect } from 'react';
+import { NavLink } from 'react-router-dom';
+import { FaBars, FaXmark, FaSun, FaMoon } from 'react-icons/fa6';
+import { FaShoppingCart } from 'react-icons/fa';
+import { useUser } from '../../Contexts/User.Context';
+import { useCart } from '../../Contexts/Cart.Context'; 
+
+export default function Navbar() {
+  const { user, logout } = useUser();
+  const { cartItems } = useCart(); // ✅ Access cart items
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
+  const navLinks = [
+    { name: 'Home', path: '/' },
+    { name: 'Products', path: '/product' },
+    { name: 'Categories', path: '/category' },
+    { name: 'About', path: '/about' },
+    { name: 'Contact', path: '/contact' },
+  ];
+
+  return (
+    <header className="fixed top-0 left-0 w-full z-50 bg-white dark:bg-gray-900 shadow-md transition-all duration-300">
+      <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+        {/* Logo */}
+        <span className="text-2xl font-bold text-amber-600 dark:text-amber-400 tracking-wide">
+          FurniLux
+        </span>
+
+        {/* Desktop Navigation */}
+        <nav className="hidden lg:flex gap-8 items-center">
+          {user &&
+            navLinks.map(({ name, path }) => (
+              <NavLink
+                key={name}
+                to={path}
+                className={({ isActive }) =>
+                  `relative font-medium transition duration-300 hover:text-amber-600 dark:hover:text-amber-400 text-gray-700 dark:text-white 
+                  before:absolute before:left-0 before:-bottom-1 before:h-0.5 before:w-0 before:bg-amber-600 dark:before:bg-amber-400 
+                  hover:before:w-full before:transition-all 
+                  ${isActive ? 'text-amber-600 dark:text-amber-400 before:w-full' : ''}`
+                }
+              >
+                {name}
+              </NavLink>
+            ))}
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-4">
+          {/* Theme Toggle */}
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            className="text-xl text-gray-700 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 transition"
+          >
+            {darkMode ? <FaSun /> : <FaMoon />}
+          </button>
+
+          {/* Cart Icon with Counter */}
+          {user && (
+            <NavLink
+              to="/cart"
+              className="relative text-xl text-gray-700 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 transition"
+              title="Cart"
+            >
+              <FaShoppingCart />
+              {cartItems.length > 0 && (
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
+                  {cartItems.reduce((sum, item) => sum + item.quantity, 0)}
+                </span>
+              )}
+            </NavLink>
+          )}
+
+          {user ? (
+            <>
+              {/* Profile Icon */}
+              <NavLink
+                to="/profile"
+                className="text-xl text-gray-700 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 transition"
+              >
+                <i className="fa-regular fa-circle-user" />
+              </NavLink>
+
+              {/* Logout */}
+              <NavLink
+                to="/login"
+                onClick={logout}
+                className="hidden lg:inline-block text-sm px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md shadow transition"
+              >
+                Logout
+              </NavLink>
+            </>
+          ) : (
+            <>
+              <NavLink
+                to="/login"
+                className="hidden lg:inline-block text-sm px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md shadow transition"
+              >
+                Login
+              </NavLink>
+              <NavLink
+                to="/register"
+                className="hidden lg:inline-block text-sm px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white rounded-md shadow hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+              >
+                Sign Up
+              </NavLink>
+            </>
+          )}
+
+          {/* Mobile Toggle */}
+          <button
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="lg:hidden text-2xl text-gray-700 dark:text-white"
+          >
+            {isMenuOpen ? <FaXmark /> : <FaBars />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Navigation */}
+      {isMenuOpen && (
+        <div className="lg:hidden bg-white dark:bg-gray-900 px-6 py-4 shadow-inner animate-fade-in">
+          <ul className="flex flex-col gap-4 text-center">
+            {user &&
+              navLinks.map(({ name, path }) => (
+                <li key={name}>
+                  <NavLink
+                    to={path}
+                    onClick={() => setIsMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `block font-medium text-gray-700 dark:text-white transition hover:text-amber-600 dark:hover:text-amber-400 
+                      ${isActive ? 'text-amber-600 dark:text-amber-400 font-semibold' : ''}`
+                    }
+                  >
+                    {name}
+                  </NavLink>
+                </li>
+              ))}
+
+            {/* Mobile Cart */}
+            {user && (
+              <li>
+                <NavLink
+                  to="/cart"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="relative inline-block text-lg text-gray-700 dark:text-white hover:text-amber-600 dark:hover:text-amber-400"
+                >
+                  <FaShoppingCart className="inline-block mr-2" />
+                  Cart
+                  {cartItems.length > 0 && (
+                    <span className="ml-2 inline-block bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
+                      {cartItems.reduce((sum, item) => sum + item.quantity, 0)}
+                    </span>
+                  )}
+                </NavLink>
+              </li>
+            )}
+
+            {user ? (
+              <>
+                <li>
+                  <NavLink
+                    to="/profile"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="text-lg font-medium text-gray-700 dark:text-white hover:text-amber-600 dark:hover:text-amber-400"
+                  >
+                    Profile
+                  </NavLink>
+                </li>
+                <li>
+                  <button
+                    onClick={() => {
+                      logout();
+                      setIsMenuOpen(false);
+                    }}
+                    className="w-full bg-red-600 hover:bg-red-700 text-white text-sm py-2 rounded-md transition"
+                  >
+                    Logout
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <NavLink
+                    to="/login"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block w-full text-sm px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-md transition"
+                  >
+                    Login
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink
+                    to="/register"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="block w-full text-sm px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white rounded-md transition hover:bg-gray-300 dark:hover:bg-gray-600"
+                  >
+                    Sign Up
+                  </NavLink>
+                </li>
+              </>
+            )}
+          </ul>
+        </div>
+      )}
+    </header>
+  );
+}
